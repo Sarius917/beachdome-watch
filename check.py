@@ -125,6 +125,9 @@ def read_day(page, d: date) -> dict:
 
 
 def main():
+    if not NTFY_TOPIC:
+        print("NTFY_TOPIC noch nicht eingetragen – Prüfung übersprungen.")
+        return
     now = datetime.now(TZ)
     today = now.date()
     state = load_state()
