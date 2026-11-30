@@ -19,8 +19,16 @@ from playwright.sync_api import sync_playwright
 # ---------------- KONFIGURATION ----------------
 BASE_URL = "https://beachdome-muenchen.ebusy.de/court-module/2155"
 DAYS_AHEAD = 21                      # wie viele Tage im Voraus prüfen
-WEEKDAYS = {3, 4, 5, 6, 0}           # 0=Mo, 3=Do, 4=Fr, 5=Sa, 6=So
-SLOTS = ["13:00", "15:00", "17:00", "19:00"]   # Startzeiten der 2h-Slots
+# Welche Slots pro Wochentag geprüft werden (Startzeiten der 2h-Slots).
+# 0=Mo, 1=Di, 2=Mi, 3=Do, 4=Fr, 5=Sa, 6=So – nicht aufgeführte Tage werden übersprungen.
+ALL_DAY = ["07:00", "09:00", "11:00", "13:00", "15:00", "17:00", "19:00", "21:00"]
+SLOTS_BY_WEEKDAY = {
+    0: ["15:00", "17:00", "19:00"],             # Montag ab 15 Uhr
+    3: ["17:00", "19:00"],                      # Donnerstag ab 17 Uhr
+    4: ["13:00", "15:00", "17:00", "19:00"],    # Freitag 13–21 Uhr
+    5: ALL_DAY,                                 # Samstag ganzer Tag
+    6: ALL_DAY,                                 # Sonntag ganzer Tag
+}
 COURTS = ["Court 1 (Tribüne)", "Court 2 (Mitte)", "Court 3 (Hinten)"]
 # ------------------------------------------------
 
@@ -136,7 +144,7 @@ def main():
     target_days = [
         today + timedelta(days=i)
         for i in range(DAYS_AHEAD + 1)
-        if (today + timedelta(days=i)).weekday() in WEEKDAYS
+        if (today + timedelta(days=i)).weekday() in SLOTS_BY_WEEKDAY
     ]
 
     current_free = {}  # key -> info
@@ -145,7 +153,7 @@ def main():
         page = browser.new_page(locale="de-DE", timezone_id="Europe/Berlin")
         for d in target_days:
             grid = read_day(page, d)
-            for slot in SLOTS:
+            for slot in SLOTS_BY_WEEKDAY[d.weekday()]:
                 row = grid.get(slot)
                 if row is None:
                     continue
